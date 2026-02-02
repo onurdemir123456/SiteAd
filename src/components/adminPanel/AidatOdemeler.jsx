@@ -1,6 +1,107 @@
-import React from "react";
+import React, { useState, useEffect } from "react"; // 🔹 YENİ
+import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
+
 function AidatOdemeler() {
+  const { t } = useLanguage();
+
+  const [showModal, setShowModal] = useState(false);
+
+  
+
+  const [apartments, setApartments] = useState([]);
+
+
+  const [debts, setDebts] = useState([
+]);
+
+  const [formData, setFormData] = useState({
+  block: "",
+  floor: "",
+  number: "",
+  amount: "",
+});
+
+
+  const getCurrentMonth = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}-01`;
+};
+
+
+  const getCurrentMonthEnd = () => {
+  const now = new Date();
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+  const year = end.getFullYear();
+  const month = String(end.getMonth() + 1).padStart(2, "0");
+  const day = String(end.getDate()).padStart(2, "0");
+
+  
+  return `${year}-${month}-${day}`;
+};
+
+
+
+
+
+useEffect(() => {
+  fetchApartments();
+  fetchDebts();
+}, []);
+
+
+
+  // 🔹 YENİ → Supabase SELECT
+  const fetchDebts = async () => {
+  const { data, error } = await supabase
+    .from("debts") // ✅ TABLO ADI DÜZELTİLDİ
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Borçlar çekilemedi:", error);
+    return;
+  }
+
+  setDebts(
+    data.map(item => ({
+      apartment: item.apartment,
+      amount: item.amount + "₺",
+      lastDate: new Date(item.last_payment_date).toLocaleDateString("tr-TR"),
+    }))
+  );
+};
+
+const fetchApartments = async () => {
+  const { data, error } = await supabase
+    .from("apartments")
+    .select(`
+      blok,
+      kat,
+      daire_no
+    `);
+
+  console.log("APARTMENTS DATA =>", data);
+  console.log("APARTMENTS ERROR =>", error);
+
+  if (error) {
+    console.error("Apartmanlar çekilemedi:", error);
+    return;
+  }
+
+  setApartments(
+    data.map(a => ({
+      block: a.blok,
+      floor: String(a.kat),
+      number: String(a.daire_no),
+    }))
+  );
+};
+
+
   const styles = {
     container: {
       padding: "20px",
@@ -51,7 +152,6 @@ function AidatOdemeler() {
       marginRight: "10px",
     },
   };
-  const { t } = useLanguage();
 
   return (
     <div style={styles.container}>
@@ -60,7 +160,6 @@ function AidatOdemeler() {
       {/* Aidat Borçları */}
       <div style={styles.section}>
         <h3 style={styles.sectionTitle}>{t("duesDebts")}</h3>
-
         <table style={styles.table}>
           <thead>
             <tr>
@@ -69,26 +168,22 @@ function AidatOdemeler() {
               <th style={styles.th}>{t("lastPaymentDate")}</th>
             </tr>
           </thead>
-
           <tbody>
-            <tr>
-              <td style={styles.td}>A3-12</td>
-              <td style={styles.td}>1.200₺</td>
-              <td style={styles.td}>01/11/2025</td>
-            </tr>
-            <tr>
-              <td style={styles.td}>B2-08</td>
-              <td style={styles.td}>1.000₺</td>
-              <td style={styles.td}>15/10/2025</td>
-            </tr>
-          </tbody>
+  {debts.map((item, index) => (
+    <tr key={index}>
+      <td style={styles.td}>{item.apartment}</td>
+      <td style={styles.td}>{item.amount}</td>
+      <td style={styles.td}>{item.lastDate}</td>
+    </tr>
+  ))}
+</tbody>
+
         </table>
       </div>
 
       {/* Ödeme Geçmişi */}
       <div style={styles.section}>
         <h3 style={styles.sectionTitle}>{t("paymentHistory")}</h3>
-
         <table style={styles.table}>
           <thead>
             <tr>
@@ -98,7 +193,6 @@ function AidatOdemeler() {
               <th style={styles.th}>{t("paymentType")}</th>
             </tr>
           </thead>
-
           <tbody>
             <tr>
               <td style={styles.td}>A3-12</td>
@@ -119,7 +213,10 @@ function AidatOdemeler() {
       {/* Ek Borç */}
       <div style={styles.section}>
         <h3 style={styles.sectionTitle}>{t("addExtraDebt")}</h3>
-        <button style={styles.btn}>{t("addNewDebt")}</button>
+        <button style={styles.btn} onClick={() => setShowModal(true)}>
+  {t("addNewDebt")}
+</button>
+
       </div>
 
       {/* Tahsilat Raporu */}
@@ -127,6 +224,154 @@ function AidatOdemeler() {
         <h3 style={styles.sectionTitle}>{t("collectionReport")}</h3>
         <button style={styles.btn}>{t("viewReport")}</button>
       </div>
+
+      {showModal && (
+  <div style={{
+    position: "fixed",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    background: "rgba(0,0,0,0.4)",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 1000,
+  }}>
+    <div style={{
+      background: "#fff",
+      padding: "20px",
+      borderRadius: "8px",
+      width: "350px",
+    }}>
+      <h3 style={{ marginBottom: "15px" }}>{t("addExtraDebt")}</h3>
+
+      {/* Block */}
+      <select
+        style={{ width: "100%", marginBottom: "10px", padding: "8px" }}
+        onChange={(e) => setFormData({ ...formData, block: e.target.value })}
+      >
+        <option value="">Blok Seç</option>
+        {[...new Set(apartments.map(a => a.block))]
+  .sort((a, b) => a.localeCompare(b, "tr"))
+  .map(b => (
+    <option key={b} value={b}>{b}</option>
+))}
+
+      </select>
+
+      {/* Floor */}
+      <select
+        style={{ width: "100%", marginBottom: "10px", padding: "8px" }}
+        onChange={(e) => setFormData({ ...formData, floor: e.target.value })}
+      >
+        <option value="">Kat Seç</option>
+        {[...new Set(
+  apartments
+    .filter(a => a.block === formData.block)
+    .map(a => Number(a.floor))
+)]
+  .sort((a, b) => a - b)
+  .map(f => (
+    <option key={f} value={String(f)}>{f}</option>
+))}
+      </select>
+
+      {/* Apartment No */}
+      <select
+        style={{ width: "100%", marginBottom: "10px", padding: "8px" }}
+        onChange={(e) => setFormData({ ...formData, number: e.target.value })}
+      >
+        <option value="">Daire No</option>
+        {[...new Set(
+  apartments
+    .filter(
+      a =>
+        a.block === formData.block &&
+        a.floor === formData.floor
+    )
+    .map(a => Number(a.number))
+)]
+  .sort((a, b) => a - b)
+  .map(n => (
+    <option key={n} value={String(n)}>{n}</option>
+))}
+
+      </select>
+
+      {/* Amount */}
+      <input
+  type="number"
+  placeholder="Borç Miktarı"
+  min="0"
+  step="1"
+  style={{ width: "100%", marginBottom: "15px", padding: "8px" }}
+  value={formData.amount}
+  onChange={(e) =>
+    setFormData({ ...formData, amount: e.target.value })
+  }
+/>
+
+
+      {/* 🔹 YENİ → SUPABASE INSERT */}
+            <button
+              style={styles.btn}
+              onClick={async () => {
+  // 🔴 ZORUNLU ALAN KONTROLÜ
+  if (
+    !formData.block ||
+    !formData.floor ||
+    !formData.number ||
+    !formData.amount
+  ) {
+    alert("Lütfen tüm alanları doldurun");
+    return;
+  }
+
+  if (Number(formData.amount) <= 0) {
+    alert("Borç miktarı 0'dan büyük olmalıdır");
+    return;
+  }
+
+  const apartmentValue = `${formData.block}${formData.floor}-${formData.number}`;
+
+  // 🔍 1️⃣ BU DAİRE DAHA ÖNCE VAR MI?
+  await supabase.from("debts").upsert(
+  [
+    {
+      apartment: apartmentValue,
+      amount: Number(formData.amount),
+      period_month: getCurrentMonth(),
+      last_payment_date: getCurrentMonthEnd(),
+      is_paid: false,
+    },
+  ],
+  {
+    onConflict: "apartment,period_month",
+  }
+);
+
+
+  // ✅ BAŞARILI
+  setShowModal(false);
+  setFormData({ block: "", floor: "", number: "", amount: "" });
+  fetchDebts();
+}}
+
+
+            >
+              Kaydet
+            </button>
+
+            <button
+              style={{ ...styles.btn, background: "#f44336" }}
+              onClick={() => setShowModal(false)}
+            >
+        İptal
+      </button>
+    </div>
+  </div>
+)}
     </div>
   );
 }
