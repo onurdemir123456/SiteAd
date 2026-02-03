@@ -56,9 +56,12 @@ useEffect(() => {
 
   // 🔹 YENİ → Supabase SELECT
   const fetchDebts = async () => {
+  const currentMonth = getCurrentMonth();
+
   const { data, error } = await supabase
-    .from("debts") // ✅ TABLO ADI DÜZELTİLDİ
+    .from("debts")
     .select("*")
+    .eq("period_month", currentMonth) // ✅ AY FİLTRESİ
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -74,6 +77,7 @@ useEffect(() => {
     }))
   );
 };
+
 
 const fetchApartments = async () => {
   const { data, error } = await supabase
