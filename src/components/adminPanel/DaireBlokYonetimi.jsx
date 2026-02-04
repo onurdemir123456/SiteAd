@@ -19,6 +19,8 @@ function DaireBlokYonetimi() {
   const [filterDurum, setFilterDurum] = useState("");
   const [residents, setResidents] = useState([]);
   const [selectedKisi, setSelectedKisi] = useState("");
+
+
   const [rTelefon, setRTelefon] = useState("");
   const [rEmail, setREmail] = useState("");
   // Araç formunda seçilen kişi (dropdown)
@@ -196,12 +198,11 @@ async function addApartment() {
 async function deleteApartment() {
 
   if (!delBlok || !delKat || !delDaireNo) {
-  alert(t("apartmentDeleteRequiredFields"));
-  return;
-}
+    alert(t("apartmentDeleteRequiredFields"));
+    return;
+  }
 
-
-  // 1) Silinecek daireyi bul
+  // 1) Daireyi bul
   const { data: daireData, error: daireError } = await supabase
     .from("apartments")
     .select("*")
@@ -212,83 +213,41 @@ async function deleteApartment() {
     });
 
   if (daireError) {
-  alert(t("apartmentDeleteCheckError"));
-  return;
-}
-
-if (!daireData || daireData.length === 0) {
-  alert(t("apartmentNotFound"));
-  return;
-}
-
-
-  // Silinecek kişi adı (dairede yaşayan kişi)
-  const kisiAdi = daireData[0].kisi;
-
-
-  // -------------------------
-  // 2) residents tablosundan kişiyi sil
-  // -------------------------
-  if (kisiAdi && kisiAdi.trim() !== "") {
-    const { error: residentDeleteError } = await supabase
-      .from("residents")
-      .delete()
-      .match({ kisi: kisiAdi });
-
-    if (residentDeleteError) {
-  alert(t("residentDeleteError"));
-  return;
-}
-
+    alert(t("apartmentDeleteCheckError"));
+    return;
   }
 
-
-  // -------------------------
-  // 3) vehicles tablosundan bu kişiye ait araçları sil
-  // -------------------------
-  if (kisiAdi && kisiAdi.trim() !== "") {
-    const { error: vehicleDeleteError } = await supabase
-      .from("vehicles")
-      .delete()
-      .match({ kisi: kisiAdi });
-
-    if (vehicleDeleteError) {
-  alert(t("vehicleDeleteError"));
-  return;
-}
+  if (!daireData || daireData.length === 0) {
+    alert(t("apartmentNotFound"));
+    return;
   }
 
+  const apartmentId = daireData[0].id;
 
-  // -------------------------
-  // 4) Daireyi sil
-  // -------------------------
-  const { error: daireSilError } = await supabase
+  // 2) Daireyi sil
+  const { error: deleteError } = await supabase
     .from("apartments")
     .delete()
-    .match({
-      blok: delBlok,
-      kat: Number(delKat),
-      daire_no: Number(delDaireNo),
-    });
+    .eq("id", apartmentId);
 
-  if (daireSilError) {
-  alert(t("apartmentDeleteError") + daireSilError.message);
-  return;
-}
+  if (deleteError) {
+    alert("Silme hatası: " + deleteError.message);
+    return;
+  }
 
-alert(t("apartmentCascadeDeleteSuccess"));
+  alert("Daire silindi");
 
-
-  // Tabloları yenile
+  // 3) Tabloları yenile
   fetchApartments();
   fetchResidents();
   fetchVehicles();
 
-  // Formu temizle
+  // 4) Form temizle
   setDelBlok("");
   setDelKat("");
   setDelDaireNo("");
 }
+
 
 
 
@@ -326,29 +285,58 @@ async function fetchResidents() {
 
 
 async function addResident() {
-  if (!selectedKisi || !rTelefon) {
+
+  if (!selectedKisi || !rTelefon || !rEmail) {
     alert(t("residentRequiredFields"));
     return;
   }
 
+  const apartment = apartments.find(a => a.kisi === selectedKisi);
 
-  const { data, error } = await supabase.from("residents").insert([
-    {
-      kisi: selectedKisi,
-      telefon: rTelefon,
-      email: rEmail || null,
-    },
-  ]);
+  if (!apartment) {
+    alert("Daire bulunamadı");
+    return;
+  }
+
+  // 1️⃣ Resident tablosuna ekle
+  const { data: residentData, error } = await supabase
+    .from("residents")
+    .insert([
+      {
+        kisi: selectedKisi,
+        telefon: rTelefon,
+        email: rEmail,
+        apartment_id: apartment.id
+      },
+    ])
+    .select()
+    .single();
 
   if (error) {
-  alert(t("residentAddError") + error.message);
-  return;
-}
+    alert(t("residentAddError") + error.message);
+    return;
+  }
 
-alert(t("residentAddSuccess"));
+  // 2️⃣ Supabase Auth kullanıcı oluştur → MAIL GİDER
+  const tempPassword = Math.random().toString(36).slice(-10);
 
+  const { error: authError } = await supabase.auth.signUp({
+  email: rEmail,
+  password: tempPassword,
+  options: {
+    emailRedirectTo: "http://localhost:5173/set-password"
+  }
+});
 
-  // Listeyi yenile
+  // Eğer mail gönderilemezse rollback yap
+  if (authError) {
+    await supabase.from("residents").delete().eq("id", residentData.id);
+    alert("Email gönderilemedi, işlem geri alındı");
+    return;
+  }
+
+  alert("Kişi eklendi ve mail gönderildi ✅");
+
   fetchResidents();
 
   setSelectedKisi("");
@@ -357,54 +345,18 @@ alert(t("residentAddSuccess"));
 }
 
 
+
 // ----------------------
 // KİŞİ SİLME (Cascade Delete: Araçları da siler)
 // ----------------------
 async function deleteResident() {
+
   if (!delKisi || !delTelefon) {
     alert(t("residentDeleteRequired"));
     return;
   }
 
-
-  // 1) Bu kişi + telefon var mı kontrol et
-  const { data: checkData, error: checkError } = await supabase
-    .from("residents")
-    .select("*")
-    .match({
-      kisi: delKisi,
-      telefon: delTelefon
-    });
-
-  if (checkError) {
-  alert(t("residentDeleteCheckError"));
-  return;
-}
-
-if (!checkData || checkData.length === 0) {
-  alert(t("residentNotFound"));
-  return;
-}
-
-
-  // -------------------------------
-  // 2) Bu kişiye ait araçları sil
-  // -------------------------------
-  const { error: vehicleDeleteError } = await supabase
-    .from("vehicles")
-    .delete()
-    .match({ kisi: delKisi });
-
-  if (vehicleDeleteError) {
-  alert(t("vehicleDeleteError"));
-  return;
-}
-
-
-  // -------------------------------
-  // 3) Kişiyi residents tablosundan sil
-  // -------------------------------
-  const { error: deleteError } = await supabase
+  const { error } = await supabase
     .from("residents")
     .delete()
     .match({
@@ -412,37 +364,41 @@ if (!checkData || checkData.length === 0) {
       telefon: delTelefon
     });
 
-  if (deleteError) {
-  alert(t("residentDeleteError"));
-  return;
-}
+  if (error) {
+    alert(t("residentDeleteError"));
+    return;
+  }
 
-alert(t("residentDeleteSuccess"));
+  alert("Kişi silindi (araçlar otomatik silindi)");
 
-
-  // Tabloları yenile
   fetchResidents();
   fetchVehicles();
 
-  // Formu temizle
   setDelKisi("");
   setDelTelefon("");
 }
 
 
+
 // Yeni araç ekleme fonksiyonu
 async function addVehicle() {
 
-  // Tüm alanların doldurulması zorunlu
-if (!vKisi || !vPlaka || !vMarka || !vModel || !vRenk) {
-  alert(t("vehicleRequiredFields"));
-  return;
-}
+  if (!vKisi || !vPlaka || !vMarka || !vModel || !vRenk) {
+    alert(t("vehicleRequiredFields"));
+    return;
+  }
 
+  const resident = residents.find(r => r.kisi === vKisi);
 
-  const { data, error } = await supabase.from("vehicles").insert([
+  if (!resident) {
+    alert("Bu kişi residents tablosunda yok!");
+    return;
+  }
+
+  const { error } = await supabase.from("vehicles").insert([
     {
-      kisi: vKisi,
+      kisi: vKisi,              // 👈 isim yazılmaya devam ediyor
+      resident_id: resident.id, // 👈 gerçek ilişki
       plaka: vPlaka,
       marka: vMarka,
       model: vModel,
@@ -451,23 +407,23 @@ if (!vKisi || !vPlaka || !vMarka || !vModel || !vRenk) {
   ]);
 
   if (error) {
-  alert(`${t("vehicleAddError")} ${error.message}`);
-  return;
-}
+    alert("Supabase hata: " + error.message);
+    return;
+  }
 
-alert(t("vehicleAddSuccess"));
+  alert("Araç eklendi");
 
-
-  // tabloyu yenile
   fetchVehicles();
 
-  // formu sıfırla
   setVKisi("");
   setVPlaka("");
   setVMarka("");
   setVModel("");
   setVRenk("");
 }
+
+
+
 
 // ----------------------
 // ARAÇ SİLME FONKSİYONU (Kişi + Plaka doğrulamalı)
