@@ -6,13 +6,22 @@ export default function SetPassword() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) {
-        alert("Link geçersiz veya süresi dolmuş");
-      }
-      setLoading(false);
-    });
-  }, []);
+  async function handleAuth() {
+    const { error } = await supabase.auth.exchangeCodeForSession();
+
+    const { data } = await supabase.auth.getSession();
+
+    if (!data.session) {
+      alert("Link geçersiz veya süresi dolmuş");
+    }
+
+    setLoading(false);
+  }
+
+  handleAuth();
+}, []);
+
+
 
   async function handleSetPassword() {
     if (password.length < 6) {
