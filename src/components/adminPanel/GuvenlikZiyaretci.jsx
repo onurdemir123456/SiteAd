@@ -1,8 +1,159 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
 
 function GuvenlikZiyaretci() {
   const { t } = useLanguage();
+  const [visitor, setVisitor] = useState({
+  name: "",
+  block: "",
+  floor: "",
+  apartment_no: "",
+  phone: ""
+});
+
+const [visitors, setVisitors] = useState([]);
+const [error, setError] = useState("");
+const [vehicles, setVehicles] = useState([]);
+const [selectedVisitor, setSelectedVisitor] = useState("");
+const [plate, setPlate] = useState("");
+const saveVisitor = async () => {
+  setError("");
+
+  if (
+    !visitor.name ||
+    !visitor.block ||
+    !visitor.floor ||
+    !visitor.apartment_no ||
+    !visitor.phone
+  ) {
+    alert("Tüm alanlar zorunludur");
+    return;
+  }
+
+  // boşlukları temizle
+  const phoneClean = visitor.phone.replace(/\s/g, "");
+
+  if (!/^\d+$/.test(phoneClean)) {
+    setError("Telefon sadece sayısal olmalıdır");
+    return;
+  }
+
+  // 🔥 BURASI ÖNEMLİ
+  const { error } = await supabase
+    .from("visitors")
+    .insert([
+      {
+        ...visitor,
+        phone: phoneClean
+      }
+    ]);
+
+  if (error) {
+    alert(error.message);
+  } else {
+    setVisitor({
+      name: "",
+      block: "",
+      floor: "",
+      apartment_no: "",
+      phone: ""
+    });
+
+    fetchVisitors();
+  }
+};
+
+const fetchVisitors = async () => {
+  const { data, error } = await supabase
+    .from("visitors")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (!error) setVisitors(data);
+};
+
+
+useEffect(() => {
+  fetchVisitors();
+}, []);
+
+const fetchVehicles = async () => {
+  const { data } = await supabase
+    .from("visitors_vehicles")
+    .select(`
+      *,
+      visitors(name)
+    `)
+    .order("created_at", { ascending: false });
+
+  if (data) setVehicles(data);
+};
+
+useEffect(() => {
+  fetchVehicles();
+}, []);
+
+
+const usedVisitorIds = vehicles.map(v => v.visitor_id);
+
+const availableVisitors = visitors.filter(
+  v => !usedVisitorIds.includes(v.id)
+);
+
+
+
+const saveVehicle = async () => {
+
+  if (!selectedVisitor || !plate) {
+    alert("Araç sahibi ve plaka zorunlu");
+    return;
+  }
+
+  const { error } = await supabase
+    .from("visitors_vehicles")
+    .insert([
+      {
+        visitor_id: selectedVisitor,
+        plate: plate.toUpperCase()
+      }
+    ]);
+
+  if (error) {
+    alert(error.message);
+  } else {
+    alert("Araç eklendi");
+    setSelectedVisitor("");
+    setPlate("");
+
+    fetchVehicles();
+  }
+};
+
+// sadece harf (isim için)
+const onlyLetters = (value) => {
+  return value.replace(/[^a-zA-ZçÇğĞıİöÖşŞüÜ\s]/g, "");
+};
+
+// sadece sayı
+const onlyNumbers = (value) => {
+  return value.replace(/\D/g, "");
+};
+
+// telefon formatı → XXXX XXX XX XX
+const formatPhone = (value) => {
+  let cleaned = value.replace(/\D/g, "");
+  cleaned = cleaned.slice(0, 11);
+
+  if (cleaned.length > 4)
+    cleaned = cleaned.slice(0, 4) + " " + cleaned.slice(4);
+  if (cleaned.length > 8)
+    cleaned = cleaned.slice(0, 8) + " " + cleaned.slice(8);
+  if (cleaned.length > 11)
+    cleaned = cleaned.slice(0, 11) + " " + cleaned.slice(11);
+
+  return cleaned;
+};
   
   // Stil tanımları, çeviri gerektirmediği için olduğu gibi bırakıldı.
   const styles = {
@@ -67,46 +218,158 @@ function GuvenlikZiyaretci() {
   };
 
   return (
+    
     <div style={styles.container}>
       {/* Başlık */}
       <h2 style={styles.title}>{t("securitytitle")}</h2>
+      <div style={styles.section}>
+  <h3 style={styles.sectionTitle}>Ziyaretçiler</h3>
+
+  <table style={styles.table}>
+    <thead>
+      <tr>
+        <th style={styles.th}>Ad</th>
+        <th style={styles.th}>Blok</th>
+        <th style={styles.th}>Kat</th>
+        <th style={styles.th}>Daire</th>
+        <th style={styles.th}>Telefon</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {visitors.map((v) => (
+        <tr key={v.id}>
+          <td style={styles.td}>{v.name}</td>
+          <td style={styles.td}>{v.block}</td>
+          <td style={styles.td}>{v.floor}</td>
+          <td style={styles.td}>{v.apartment_no}</td>
+          <td style={styles.td}>{v.phone}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
 
       {/* Ziyaretçi Ekleme */}
       <div style={styles.section}>
         <h3 style={styles.sectionTitle}>{t("securityvisitortitle")}</h3>
-        <input 
-          style={styles.input} 
-          type="text" 
-          placeholder={t("securityvisitorname")} 
-        />
-        <input 
-          style={styles.input} 
-          type="text" 
-          placeholder={t("securityvisitorblock")} 
-        />
-        <input 
-          style={styles.input} 
-          type="text" 
-          placeholder={t("securityvisitorphone")} 
-        />
-        <button style={styles.btn}>{t("securityvisitorsave")}</button>
+        
+        <input
+  style={styles.input}
+  value={visitor.name}
+  onChange={(e) =>
+    setVisitor({
+      ...visitor,
+      name: onlyLetters(e.target.value)
+    })
+  }
+  placeholder="Ziyaretçi Adı"
+/>
+
+<input
+  style={styles.input}
+  value={visitor.block}
+  onChange={(e) =>
+    setVisitor({ ...visitor, block: e.target.value })
+  }
+  placeholder="Blok"
+/>
+
+<input
+  style={styles.input}
+  value={visitor.floor}
+  onChange={(e) =>
+    setVisitor({
+      ...visitor,
+      floor: onlyNumbers(e.target.value)
+    })
+  }
+  placeholder="Kat"
+/>
+
+<input
+  style={styles.input}
+  value={visitor.apartment_no}
+  onChange={(e) =>
+    setVisitor({
+      ...visitor,
+      apartment_no: onlyNumbers(e.target.value)
+    })
+  }
+  placeholder="Daire No"
+/>
+
+<input
+  style={styles.input}
+  value={visitor.phone}
+  onChange={(e) =>
+    setVisitor({
+      ...visitor,
+      phone: formatPhone(e.target.value)
+    })
+  }
+  placeholder="Telefon"
+  maxLength={14}
+/>
+        <button style={styles.btn} onClick={saveVisitor}>
+  Ziyaretçi Kaydet
+</button>
+
+{error && <p style={{ color: "red" }}>{error}</p>}
       </div>
+
+      
+    <div style={styles.section}>
+  <h3 style={styles.sectionTitle}>Eklenen Araçlar</h3>
+
+  <table style={styles.table}>
+    <thead>
+      <tr>
+        <th style={styles.th}>Araç Sahibi</th>
+        <th style={styles.th}>Plaka</th>
+      </tr>
+    </thead>
+    <tbody>
+      {vehicles.map((v) => (
+        <tr key={v.id}>
+          <td style={styles.td}>{v.visitors?.name}</td>
+          <td style={styles.td}>{v.plate}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
 
       {/* Plaka Kaydı */}
       <div style={styles.section}>
-        <h3 style={styles.sectionTitle}>{t("securityplatetitle")}</h3>
-        <input 
-          style={styles.input} 
-          type="text" 
-          placeholder={t("securityplatenumber")} 
-        />
-        <input 
-          style={styles.input} 
-          type="text" 
-          placeholder={t("securityplateowner")} 
-        />
-        <button style={styles.btn}>{t("securityplatesave")}</button>
-      </div>
+  <h3 style={styles.sectionTitle}>{t("securityplatetitle")}</h3>
+
+  {/* ARAÇ SAHİBİ (ÖNCE) */}
+  <select
+    style={styles.input}
+    value={selectedVisitor}
+    onChange={(e) => setSelectedVisitor(e.target.value)}
+  >
+    <option value="">Araç Sahibi Seç</option>
+    {availableVisitors.map(v => (
+      <option key={v.id} value={v.id}>
+        {v.name}
+      </option>
+    ))}
+  </select>
+
+  {/* PLAKA */}
+  <input
+    style={styles.input}
+    placeholder="Plaka"
+    value={plate}
+    onChange={(e) => setPlate(e.target.value.toUpperCase())}
+  />
+
+  <button style={styles.btn} onClick={saveVehicle}>
+    Plaka Kaydet
+  </button>
+</div>
 
       {/* Güvenlik Logları */}
       <div style={styles.section}>

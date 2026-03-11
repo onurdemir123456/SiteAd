@@ -317,23 +317,21 @@ async function addResident() {
     return;
   }
 
-  // 2️⃣ Supabase Auth kullanıcı oluştur → MAIL GİDER
-  const tempPassword = Math.random().toString(36).slice(-10);
+  const { data: inviteData, error: inviteError } =
+  await supabase.functions.invoke("invite-user", {
+    body: { email: rEmail },
+  });
 
-  const { error: authError } = await supabase.auth.signUp({
-  email: rEmail,
-  password: tempPassword,
-  options: {
-    emailRedirectTo: "http://localhost:5173/set-password"
-  }
-});
+if (inviteError) {
+  await supabase.from("residents").delete().eq("id", residentData.id);
+  alert("Invite gönderilemedi: " + inviteError.message);
+  return;
+}
 
-  // Eğer mail gönderilemezse rollback yap
-  if (authError) {
-    await supabase.from("residents").delete().eq("id", residentData.id);
-    alert("Email gönderilemedi, işlem geri alındı");
-    return;
-  }
+
+
+  // local UI güncelle
+  setResidents(prev => [residentData, ...prev]);
 
   alert("Kişi eklendi ve mail gönderildi ✅");
 
