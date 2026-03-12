@@ -13,10 +13,12 @@ function GuvenlikZiyaretci() {
 });
 
 const [visitors, setVisitors] = useState([]);
+const insideVisitors = visitors.filter(v => !v.exit_time);
 const [error, setError] = useState("");
 const [vehicles, setVehicles] = useState([]);
 const [selectedVisitor, setSelectedVisitor] = useState("");
 const [plate, setPlate] = useState("");
+const [exitVisitor, setExitVisitor] = useState("");
 const saveVisitor = async () => {
   setError("");
 
@@ -31,6 +33,8 @@ const saveVisitor = async () => {
     return;
   }
 
+  
+
   // boşlukları temizle
   const phoneClean = visitor.phone.replace(/\s/g, "");
 
@@ -43,11 +47,13 @@ const saveVisitor = async () => {
   const { error } = await supabase
     .from("visitors")
     .insert([
-      {
-        ...visitor,
-        phone: phoneClean
-      }
-    ]);
+{
+...visitor,
+phone: phoneClean,
+entry_time: new Date().toISOString(),
+exit_time: null
+}
+]);
 
   if (error) {
     alert(error.message);
@@ -64,6 +70,14 @@ const saveVisitor = async () => {
   }
 };
 
+const formatDate = (date) => {
+  if (!date) return "-";
+  return new Date(date).toLocaleString("tr-TR", {
+    timeZone: "Europe/Istanbul",
+  });
+};
+
+
 const fetchVisitors = async () => {
   const { data, error } = await supabase
     .from("visitors")
@@ -71,6 +85,33 @@ const fetchVisitors = async () => {
     .order("created_at", { ascending: false });
 
   if (!error) setVisitors(data);
+};
+
+const exitVisitorHandler = async () => {
+
+if(!exitVisitor){
+alert("Ziyaretçi seçiniz");
+return;
+}
+
+const { error } = await supabase
+.from("visitors")
+.update({
+exit_time: new Date().toISOString()
+})
+.eq("id", exitVisitor);
+
+if(error){
+alert(error.message);
+}else{
+
+alert("Çıkış kaydedildi");
+
+setExitVisitor("");
+
+fetchVisitors();
+}
+
 };
 
 
@@ -233,6 +274,8 @@ const formatPhone = (value) => {
         <th style={styles.th}>Kat</th>
         <th style={styles.th}>Daire</th>
         <th style={styles.th}>Telefon</th>
+        <th style={styles.th}>Giriş</th>
+        <th style={styles.th}>Çıkış</th>
       </tr>
     </thead>
 
@@ -244,6 +287,14 @@ const formatPhone = (value) => {
           <td style={styles.td}>{v.floor}</td>
           <td style={styles.td}>{v.apartment_no}</td>
           <td style={styles.td}>{v.phone}</td>
+          <td style={styles.td}>
+          {formatDate(v.entry_time)}
+          </td>
+
+          <td style={styles.td}>
+          {v.exit_time ? formatDate(v.exit_time) : "İçeride"}
+          </td>
+          
         </tr>
       ))}
     </tbody>
@@ -318,7 +369,34 @@ const formatPhone = (value) => {
 {error && <p style={{ color: "red" }}>{error}</p>}
       </div>
 
-      
+      {/* Çıkış Kaydı */}
+      <div style={styles.section}>
+
+<h3 style={styles.sectionTitle}>Ziyaretçi Çıkışı</h3>
+
+<select
+style={styles.input}
+value={exitVisitor}
+onChange={(e)=>setExitVisitor(e.target.value)}
+>
+
+<option value="">Ziyaretçi Seç</option>
+
+{insideVisitors.map(v => (
+<option key={v.id} value={v.id}>
+{v.name} - Blok {v.block} Kat {v.floor} Daire {v.apartment_no}
+</option>
+))}
+
+</select>
+
+<button style={styles.btn} onClick={exitVisitorHandler}>
+Çıkış Yap
+</button>
+
+</div>
+
+
     <div style={styles.section}>
   <h3 style={styles.sectionTitle}>Eklenen Araçlar</h3>
 
