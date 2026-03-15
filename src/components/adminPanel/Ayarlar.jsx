@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from "react";
 import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 function Ayarlar() {
+  const { theme, changeTheme } = useTheme();
+
   const styles = {
-    container: { padding: "20px", fontFamily: "Arial, sans-serif" },
+    container: { padding: "20px", fontFamily: "Arial, sans-serif", color: theme.text },
     title: { fontSize: "24px", fontWeight: "bold", marginBottom: "20px" },
     section: {
       marginBottom: "30px",
       padding: "15px",
-      background: "#ffffff",
+      background: theme.cardBg,
       borderRadius: "8px",
       boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
     },
@@ -17,22 +20,27 @@ function Ayarlar() {
     table: { width: "100%", marginTop: "10px", borderCollapse: "collapse" },
     th: {
       padding: "10px 12px",
-      borderBottom: "1px solid #ddd",
-      backgroundColor: "#f5f5f5",
+      borderBottom: `1px solid ${theme.border}`,
+      backgroundColor: theme.thBg,
+      color: theme.text,
     },
-    td: { padding: "10px 12px", borderBottom: "1px solid #ddd" },
+    td: { padding: "10px 12px", borderBottom: `1px solid ${theme.border}`, color: theme.text },
     input: {
       padding: "8px",
       borderRadius: "5px",
-      border: "1px solid #ccc",
+      border: `1px solid ${theme.inputBorder}`,
       width: "100%",
       marginBottom: "10px",
+      backgroundColor: theme.inputBg,
+      color: theme.text,
     },
     select: {
       padding: "8px",
       borderRadius: "5px",
-      border: "1px solid #ccc",
+      border: `1px solid ${theme.inputBorder}`,
       width: "100%",
+      backgroundColor: theme.inputBg,
+      color: theme.text,
     },
     btn: {
       padding: "8px 12px",
@@ -72,11 +80,19 @@ function Ayarlar() {
         .eq("id", currentUser.id)
         .single();
 
-      setSettings(settingsData);
+      setSettings(settingsData || {
+        id: currentUser.id,
+        site_name: "",
+        site_url: "",
+        allow_email: false,
+        allow_sms: false,
+        allow_push: false,
+        theme: "light",
+        language: "tr",
+      });
 
       const { data: usersData } = await supabase.from("profiles").select("*");
-
-      setUsers(usersData.map((u) => ({ ...u, role: u.role || "user" })));
+      setUsers((usersData || []).map((u) => ({ ...u, role: u.role || "user" })));
 
       setLoading(false);
     };
@@ -84,7 +100,7 @@ function Ayarlar() {
     load();
   }, []);
 
-  if (loading || !settings) return <p>{t("loading")}</p>;
+  if (loading) return <p>{t("loading")}</p>;
 
   // ----------------------------------------------------
   //  ROL GÜNCELLE
@@ -132,6 +148,7 @@ function Ayarlar() {
       .eq("id", settings.id);
 
     changeLanguage(settings.language);
+    changeTheme(settings.theme);
 
     alert(t("themeLanguageUpdated"));
   };

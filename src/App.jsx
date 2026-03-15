@@ -4,10 +4,12 @@ import Login from "./pages/Login.jsx";
 import AdminPanel from "./pages/AdminPanel.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import { LanguageProvider } from "./context/LanguageContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import SetPassword from "./pages/SetPassword.jsx";
 function App() {
   return (
     <LanguageProvider>
+      <ThemeProvider>
       <BrowserRouter>
         <RouteChangeTracker />
 
@@ -27,6 +29,7 @@ function App() {
         
 
       </BrowserRouter>
+      </ThemeProvider>
     </LanguageProvider>
   );
 }

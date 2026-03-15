@@ -2,10 +2,12 @@ import React from "react";
 import { useEffect, useState } from "react";
 import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 function DaireBlokYonetimi() {
 
  const { t } = useLanguage();
+ const { theme } = useTheme();
   const [apartments, setApartments] = useState([]);
   const [blok, setBlok] = useState("");
   const [kat, setKat] = useState("");
@@ -512,6 +514,7 @@ useEffect(() => {
     container: {
       padding: "20px",
       fontFamily: "Arial, sans-serif",
+      color: theme.text,
     },
     title: {
       fontSize: "24px",
@@ -521,7 +524,7 @@ useEffect(() => {
     section: {
       marginBottom: "30px",
       padding: "15px",
-      background: "#ffffff",
+      background: theme.cardBg,
       borderRadius: "8px",
       boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
     },
@@ -538,14 +541,16 @@ useEffect(() => {
     },
     th: {
       padding: "10px 12px",
-      borderBottom: "1px solid #ddd",
-      backgroundColor: "#f5f5f5",
+      borderBottom: `1px solid ${theme.border}`,
+      backgroundColor: theme.thBg,
       fontWeight: "600",
+      color: theme.text,
     },
     td: {
       padding: "10px 12px",
-      borderBottom: "1px solid #ddd",
+      borderBottom: `1px solid ${theme.border}`,
       fontSize: "15px",
+      color: theme.text,
     },
     filterRow: {
       display: "flex",
@@ -555,23 +560,27 @@ useEffect(() => {
     select: {
       padding: "8px",
       borderRadius: "5px",
-      border: "1px solid #ccc",
+      border: `1px solid ${theme.inputBorder}`,
       minWidth: "120px",
+      backgroundColor: theme.inputBg,
+      color: theme.text,
     },
     btn: {
       padding: "8px 12px",
-      background: "#e0e0e0",
+      background: theme.hoverBg,
       border: "none",
       borderRadius: "5px",
       cursor: "pointer",
       fontSize: "14px",
+      color: theme.text,
     },
     infoBox: {
-      background: "#f2f2f2",
+      background: theme.infoBoxBg,
       padding: "12px",
       borderRadius: "6px",
       lineHeight: "1.6",
       fontSize: "15px",
+      color: theme.text,
     },
   };
 

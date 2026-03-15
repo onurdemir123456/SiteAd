@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 function AdminSikayetler() {
   const { t } = useLanguage();
+  const { theme } = useTheme();
   const [sikayetler, setSikayetler] = useState([]);
   const [arizalar, setArizalar] = useState([]);
   const [talepler, setTalepler] = useState([]);
@@ -16,23 +18,22 @@ function AdminSikayetler() {
 
 
   const styles = {
-    // ... (Stilleriniz olduğu gibi bırakıldı)
     container: {
       padding: "20px",
       fontFamily: "Arial, sans-serif",
+      color: theme.text,
     },
     title: {
-      fontSize:
-     "28px",
+      fontSize: "28px",
       fontWeight: "bold",
       marginBottom: "20px",
     },
     section: {
       marginBottom: "30px",
       padding: "15px",
-      border: "1px solid #ddd",
+      border: `1px solid ${theme.border}`,
       borderRadius: "8px",
-      backgroundColor: "#f9f9f9",
+      backgroundColor: theme.sectionBg,
     },
     sectionTitle: {
       fontSize: "20px",
@@ -44,14 +45,16 @@ function AdminSikayetler() {
       borderCollapse: "collapse",
     },
     th: {
-      border: "1px solid #ddd",
+      border: `1px solid ${theme.border}`,
       padding: "8px",
-      backgroundColor: "#f2f2f2",
+      backgroundColor: theme.thBg,
       textAlign: "left",
+      color: theme.text,
     },
     td: {
-      border: "1px solid #ddd",
+      border: `1px solid ${theme.border}`,
       padding: "8px",
+      color: theme.text,
     },
     statusOpen: {
       color: "green",
@@ -93,7 +96,8 @@ function AdminSikayetler() {
       zIndex: 1000,
     },
     popupBoxStyle: {
-      backgroundColor: "white",
+      backgroundColor: theme.cardBg,
+      color: theme.text,
       padding: "20px",
       borderRadius: "8px",
       minWidth: "300px",
@@ -105,7 +109,9 @@ function AdminSikayetler() {
       padding: "8px",
       margin: "10px 0",
       borderRadius: "4px",
-      border: "1px solid #ccc",
+      border: `1px solid ${theme.inputBorder}`,
+      backgroundColor: theme.inputBg,
+      color: theme.text,
     },
 
     popupSaveBtnStyle: {

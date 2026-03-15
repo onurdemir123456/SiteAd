@@ -1,13 +1,16 @@
 import React, { useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 function MesajlasmaChat() {
   const { t } = useLanguage();
+  const { theme } = useTheme();
 
   const styles = {
     container: {
       padding: "20px",
       fontFamily: "Arial, sans-serif",
+      color: theme.text,
     },
     title: {
       fontSize: "24px",
@@ -15,13 +18,13 @@ function MesajlasmaChat() {
       marginBottom: "20px",
     },
     chatBox: {
-      border: "1px solid #ccc",
+      border: `1px solid ${theme.chatBoxBorder}`,
       borderRadius: "8px",
       padding: "10px",
       height: "300px",
       overflowY: "auto",
       marginBottom: "10px",
-      backgroundColor: "#f9f9f9",
+      backgroundColor: theme.chatBoxBg,
     },
     message: {
       padding: "6px 10px",
@@ -36,8 +39,8 @@ function MesajlasmaChat() {
       alignSelf: "flex-end",
     },
     userMessage: {
-      backgroundColor: "#e0e0e0",
-      color: "#000",
+      backgroundColor: theme.hoverBg,
+      color: theme.text,
       alignSelf: "flex-start",
     },
     inputContainer: {
@@ -48,9 +51,11 @@ function MesajlasmaChat() {
       flex: 1,
       padding: "8px",
       borderRadius: "5px",
-      border: "1px solid #ccc",
+      border: `1px solid ${theme.inputBorder}`,
       fontSize: "14px",
       marginRight: "10px",
+      backgroundColor: theme.inputBg,
+      color: theme.text,
     },
     btn: {
       padding: "8px 12px",
@@ -64,7 +69,7 @@ function MesajlasmaChat() {
     section: {
       marginBottom: "30px",
       padding: "15px",
-      background: "#ffffff",
+      background: theme.cardBg,
       borderRadius: "8px",
       boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
     },
@@ -81,14 +86,16 @@ function MesajlasmaChat() {
     },
     th: {
       padding: "10px 12px",
-      borderBottom: "1px solid #ddd",
-      backgroundColor: "#f5f5f5",
+      borderBottom: `1px solid ${theme.border}`,
+      backgroundColor: theme.thBg,
       fontWeight: "600",
+      color: theme.text,
     },
     td: {
       padding: "10px 12px",
-      borderBottom: "1px solid #ddd",
+      borderBottom: `1px solid ${theme.border}`,
       fontSize: "15px",
+      color: theme.text,
     },
   };
 

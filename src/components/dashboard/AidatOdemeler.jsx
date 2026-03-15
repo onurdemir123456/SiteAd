@@ -1,14 +1,17 @@
 // UserAidat.jsx
 import React from "react";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 function AidatOdemeler() {
   const { t } = useLanguage();
+  const { theme } = useTheme();
 
   const styles = {
     container: {
       padding: "20px",
       fontFamily: "Arial, sans-serif",
+      color: theme.text,
     },
     title: {
       fontSize: "24px",
@@ -18,7 +21,7 @@ function AidatOdemeler() {
     section: {
       marginBottom: "30px",
       padding: "15px",
-      background: "#ffffff",
+      background: theme.cardBg,
       borderRadius: "8px",
       boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
     },
@@ -35,14 +38,16 @@ function AidatOdemeler() {
     },
     th: {
       padding: "10px 12px",
-      borderBottom: "1px solid #ddd",
-      backgroundColor: "#f5f5f5",
+      borderBottom: `1px solid ${theme.border}`,
+      backgroundColor: theme.thBg,
       fontWeight: "600",
+      color: theme.text,
     },
     td: {
       padding: "10px 12px",
-      borderBottom: "1px solid #ddd",
+      borderBottom: `1px solid ${theme.border}`,
       fontSize: "15px",
+      color: theme.text,
     },
     btn: {
       padding: "8px 12px",

@@ -3,10 +3,12 @@ import { Bell, Mail, MessageCircle, Settings } from "lucide-react";
 import { motion } from "framer-motion";
 import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 
 export default function Duyurular() {
-    const { t, language } = useLanguage(); // language değişkeni de eklendi
+    const { t, language } = useLanguage();
+    const { theme } = useTheme();
 
     const [activeTab, setActiveTab] = useState("yonetici");
     const [query, setQuery] = useState("");
@@ -111,10 +113,10 @@ export default function Duyurular() {
     // Stil
     // --------------------------------------------------
     const styles = {
-        container: { padding: 16, maxWidth: 900, margin: "0 auto", fontFamily: "Arial" },
+        container: { padding: 16, maxWidth: 900, margin: "0 auto", fontFamily: "Arial", color: theme.text },
         headerRow: { display: "flex", justifyContent: "space-between", marginBottom: 16 },
         headerBtns: { display: "flex", gap: 8 },
-        btn: { padding: "8px 12px", borderRadius: 8, border: "1px solid #ccc", background: "white", cursor: "pointer" },
+        btn: { padding: "8px 12px", borderRadius: 8, border: `1px solid ${theme.border}`, background: theme.cardBg, color: theme.text, cursor: "pointer" },
         primaryBtn: {
             padding: "8px 12px",
             borderRadius: 8,
@@ -123,7 +125,7 @@ export default function Duyurular() {
             cursor: "pointer",
             border: "none",
         },
-        card: { background: "white", borderRadius: 16, padding: 16, boxShadow: "0 2px 4px rgba(0,0,0,0.08)" },
+        card: { background: theme.cardBg, borderRadius: 16, padding: 16, boxShadow: "0 2px 4px rgba(0,0,0,0.08)" },
         tabsRow: { display: "flex", gap: 8, marginBottom: 16, overflowX: "auto" },
         tab: {
             padding: "8px 12px",
@@ -133,20 +135,23 @@ export default function Duyurular() {
             alignItems: "center",
             gap: 6,
             border: "1px solid transparent",
+            color: theme.text,
+            background: "transparent",
         },
-        activeTab: { background: "#e8f1ff", border: "1px solid #b5d0ff" },
+        activeTab: { background: theme.activeTabBg, border: `1px solid ${theme.activeTabBorder}` },
         searchRow: { display: "flex", gap: 8, marginBottom: 16 },
-        input: { flex: 1, padding: 8, borderRadius: 8, border: "1px solid #ccc" },
-        smallBtn: { padding: "8px 12px", borderRadius: 8, border: "1px solid #ccc", cursor: "pointer", background: "white" },
+        input: { flex: 1, padding: 8, borderRadius: 8, border: `1px solid ${theme.inputBorder}`, backgroundColor: theme.inputBg, color: theme.text },
+        smallBtn: { padding: "8px 12px", borderRadius: 8, border: `1px solid ${theme.border}`, cursor: "pointer", background: theme.cardBg, color: theme.text },
         listItem: {
             padding: 16,
-            border: "1px solid #ddd",
+            border: `1px solid ${theme.listItemBorder}`,
             borderRadius: 10,
             display: "flex",
             justifyContent: "space-between",
             marginBottom: 8,
+            color: theme.text,
         },
-        dateText: { fontSize: 12, color: "#999", marginTop: 4 },
+        dateText: { fontSize: 12, color: theme.textMuted, marginTop: 4 },
     };
 
     // Çeviriye uygun hale getirildi
@@ -308,7 +313,7 @@ export default function Duyurular() {
                         alignItems: "center",
                     }}
                 >
-                    <div style={{ background: "white", padding: 20, borderRadius: 10, width: 400 }}>
+                    <div style={{ background: theme.cardBg, color: theme.text, padding: 20, borderRadius: 10, width: 400 }}>
                         <h2>{t("newAnnouncementTitle")}</h2> 
 
                         <input

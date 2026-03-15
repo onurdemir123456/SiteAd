@@ -1,19 +1,21 @@
 import React from "react";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 function TeslimatlarKargo() {
   const { t } = useLanguage();
+  const { theme } = useTheme();
 
   const styles = {
-    container: { padding: "20px", fontFamily: "Arial, sans-serif" },
+    container: { padding: "20px", fontFamily: "Arial, sans-serif", color: theme.text },
     title: { fontSize: "24px", fontWeight: "bold", marginBottom: "20px" },
-    section: { marginBottom: "30px", padding: "15px", background: "#fff", borderRadius: "8px", boxShadow: "0 1px 3px rgba(0,0,0,0.1)" },
+    section: { marginBottom: "30px", padding: "15px", background: theme.cardBg, borderRadius: "8px", boxShadow: "0 1px 3px rgba(0,0,0,0.1)" },
     sectionTitle: { fontSize: "18px", fontWeight: "600", marginBottom: "10px" },
     table: { width: "100%", borderCollapse: "collapse", marginTop: "10px", textAlign: "left" },
-    th: { padding: "10px 12px", borderBottom: "1px solid #ddd", backgroundColor: "#f5f5f5", fontWeight: "600" },
-    td: { padding: "10px 12px", borderBottom: "1px solid #ddd", fontSize: "15px" },
+    th: { padding: "10px 12px", borderBottom: `1px solid ${theme.border}`, backgroundColor: theme.thBg, fontWeight: "600", color: theme.text },
+    td: { padding: "10px 12px", borderBottom: `1px solid ${theme.border}`, fontSize: "15px", color: theme.text },
     btn: { padding: "8px 12px", background: "#4caf50", border: "none", borderRadius: "5px", cursor: "pointer", color: "#fff", fontSize: "14px", marginRight: "10px", marginTop: "5px" },
-    input: { padding: "8px", borderRadius: "5px", border: "1px solid #ccc", width: "100%", marginBottom: "10px", fontSize: "14px", boxSizing: "border-box" },
+    input: { padding: "8px", borderRadius: "5px", border: `1px solid ${theme.inputBorder}`, width: "100%", marginBottom: "10px", fontSize: "14px", boxSizing: "border-box", backgroundColor: theme.inputBg, color: theme.text },
   };
 
   return (

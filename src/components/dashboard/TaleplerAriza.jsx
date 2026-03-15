@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 function TaleplerAriza() {
   const { t } = useLanguage();
+  const { theme } = useTheme();
 
   // --------------------------
   // STATE
@@ -106,12 +108,12 @@ function TaleplerAriza() {
   // STYLES
   // -------------------------------
   const styles = {
-    container: { padding: "20px", fontFamily: "Arial, sans-serif" },
+    container: { padding: "20px", fontFamily: "Arial, sans-serif", color: theme.text },
     title: { fontSize: "24px", fontWeight: "bold", marginBottom: "20px" },
     section: {
       marginBottom: "30px",
       padding: "15px",
-      background: "#ffffff",
+      background: theme.cardBg,
       borderRadius: "8px",
       boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
     },
@@ -129,11 +131,13 @@ function TaleplerAriza() {
     input: {
       padding: "8px",
       borderRadius: "5px",
-      border: "1px solid #ccc",
+      border: `1px solid ${theme.inputBorder}`,
       width: "100%",
       marginBottom: "10px",
       fontSize: "14px",
       boxSizing: "border-box",
+      backgroundColor: theme.inputBg,
+      color: theme.text,
     },
   };
 

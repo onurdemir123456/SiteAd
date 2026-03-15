@@ -9,12 +9,13 @@ import {
 } from "chart.js";
 import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 ChartJS.register(ArcElement, Tooltip, Legend, Title);
 
 function MainPanel() {
-    // 'language' değişkeni, formatDate fonksiyonu için LanguageContext'ten alındı.
-    const { t, language } = useLanguage(); 
+    const { t, language } = useLanguage();
+    const { theme } = useTheme(); 
     const [activeCount, setActiveCount] = useState(0);
     const [announcements, setAnnouncements] = useState([]);
 
@@ -83,9 +84,11 @@ function MainPanel() {
     const pieOptions = {
         responsive: true,
         plugins: {
-            legend: { position: "bottom" },
-            // Title metni aşağıda her grafikte ayrı ayrı ayarlanmıştır.
-            title: { display: true, text: "", font: { size: 8 } },
+            legend: {
+                position: "bottom",
+                labels: { color: theme.text },
+            },
+            title: { display: true, text: "", font: { size: 8 }, color: theme.text },
         },
     };
 
@@ -117,6 +120,7 @@ function MainPanel() {
         dashboardContainer: {
             padding: "20px",
             fontFamily: "Arial, sans-serif",
+            color: theme.text,
         },
         cardsContainer: {
             display: "flex",
@@ -125,11 +129,12 @@ function MainPanel() {
             marginBottom: "30px",
         },
         card: {
-            background: "#f5f5f5",
+            background: theme.sectionBg,
             padding: "20px",
             borderRadius: "12px",
             flex: "1 1 200px",
             boxShadow: "0 2px 6px rgba(0,0,0,0.1)",
+            color: theme.text,
         },
         chartsContainer: {
             display: "flex",
@@ -137,14 +142,13 @@ function MainPanel() {
             flexWrap: "wrap",
         },
         chartCard: {
-            background: "#fff",
+            background: theme.cardBg,
             padding: "20px",
             borderRadius: "12px",
             flex: "1 1 300px",
             boxShadow: "0 2px 6px rgba(0,0,0,0.1)",
+            color: theme.text,
         },
-
-        // Modal stilleri değişmedi...
         modalOverlay: {
             position: "fixed",
             top: 0,
@@ -202,14 +206,15 @@ function MainPanel() {
                                     padding: "6px 8px",
                                     borderRadius: "6px",
                                     cursor: "pointer",
-                                    background: "#f7f7f7",
+                                    background: theme.announcementItemBg,
+                                    color: theme.text,
                                     transition: "0.2s",
                                 }}
                                 onMouseEnter={(e) =>
-                                    (e.currentTarget.style.background = "#e4e4e4")
+                                    (e.currentTarget.style.background = theme.hoverBg)
                                 }
                                 onMouseLeave={(e) =>
-                                    (e.currentTarget.style.background = "#f7f7f7")
+                                    (e.currentTarget.style.background = theme.announcementItemBg)
                                 }
                             >
                                 <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -238,7 +243,8 @@ function MainPanel() {
                 >
                     <div
                         style={{
-                            background: "#fff",
+                            background: theme.cardBg,
+                            color: theme.text,
                             padding: "20px",
                             borderRadius: "12px",
                             width: "400px",

@@ -14,6 +14,7 @@ import MesajlasmaChat from "../components/adminPanel/MesajlasmaChat";
 import Ayarlar from "../components/adminPanel/Ayarlar";
 import logoNoBg from "../assets/logoNoBg.png";
 import { useLanguage } from "../context/LanguageContext";
+import { useTheme } from "../context/ThemeContext";
 import { useEffect } from "react";
 import supabase from "../helper/supabaseClient";
 
@@ -21,6 +22,7 @@ function AdminPanel() {
   const [activeComponent, setActiveComponent] = useState("Ana Panel");
   const { t } = useLanguage();
   const { changeLanguage } = useLanguage();
+  const { theme } = useTheme();
 
   const renderComponent = () => {
     switch (activeComponent) {
@@ -56,15 +58,15 @@ function AdminPanel() {
   ];
 
   return (
-    <div style={{ height: "100vh", display: "flex", flexDirection: "column" }}>
+    <div style={{ height: "100vh", display: "flex", flexDirection: "column", backgroundColor: theme.bg }}>
 
       {/* NAVBAR */}
       <div style={{
         height: "60px",
         minHeight: "60px",
         maxHeight: "60px",
-        backgroundColor: "#dadadaff",
-        color: "#000000",
+        backgroundColor: theme.navbarBg,
+        color: theme.navbarText,
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
@@ -89,9 +91,9 @@ function AdminPanel() {
         {/* SIDEBAR */}
         <div style={{
           width: "150px",
-          backgroundColor: "#f0f0f0",
+          backgroundColor: theme.sidebarBg,
           padding: "10px",
-          borderRight: "1px solid #ddd"
+          borderRight: `1px solid ${theme.border}`
         }}>
           <ScrollableListBootstrap
             items={buttons}
@@ -100,8 +102,8 @@ function AdminPanel() {
             buttonStyle={{
               width: 135,
               height: 50,
-              backgroundColor: "#fff",
-              color: "#000000",
+              backgroundColor: theme.sidebarBtnBg,
+              color: theme.sidebarBtnText,
               border: "none",
               marginBottom: "10px",
             }}
@@ -109,7 +111,7 @@ function AdminPanel() {
         </div>
 
         {/* CONTENT */}
-        <div style={{ flex: 1, padding: "20px" }}>
+        <div style={{ flex: 1, padding: "20px", overflowY: "auto", backgroundColor: theme.bg }}>
           {renderComponent()}
         </div>
       </div>

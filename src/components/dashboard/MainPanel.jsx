@@ -9,11 +9,13 @@ import {
 } from "chart.js";
 import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 ChartJS.register(ArcElement, Tooltip, Legend, Title);
 
 function UserDashboard({ setActiveTab }) {
   const { t } = useLanguage();
+  const { theme } = useTheme();
   const [activeCount, setActiveCount] = useState(0);
 
   // ---------------- ANNOUNCEMENTS STATE ----------------
@@ -74,8 +76,11 @@ function UserDashboard({ setActiveTab }) {
   const pieOptions = {
     responsive: true,
     plugins: {
-      legend: { position: "bottom" },
-      title: { display: true, font: { size: 12 } },
+      legend: {
+        position: "bottom",
+        labels: { color: theme.text },
+      },
+      title: { display: true, font: { size: 12 }, color: theme.text },
     },
   };
 
@@ -91,7 +96,7 @@ function UserDashboard({ setActiveTab }) {
 
   // ---------------- STYLES ----------------
   const styles = {
-    container: { padding: "20px", fontFamily: "Arial, sans-serif" },
+    container: { padding: "20px", fontFamily: "Arial, sans-serif", color: theme.text },
     cardsContainer: {
       display: "flex",
       gap: "20px",
@@ -99,19 +104,21 @@ function UserDashboard({ setActiveTab }) {
       marginBottom: "30px",
     },
     card: {
-      background: "#f5f5f5",
+      background: theme.sectionBg,
       padding: "20px",
       borderRadius: "12px",
       flex: "1 1 200px",
       boxShadow: "0 2px 6px rgba(0,0,0,0.1)",
+      color: theme.text,
     },
     chartsContainer: { display: "flex", gap: "20px", flexWrap: "wrap" },
     chartCard: {
-      background: "#fff",
+      background: theme.cardBg,
       padding: "20px",
       borderRadius: "12px",
       flex: "1 1 300px",
       boxShadow: "0 2px 6px rgba(0,0,0,0.1)",
+      color: theme.text,
     },
   };
 
@@ -156,7 +163,8 @@ function UserDashboard({ setActiveTab }) {
                   marginBottom: "6px",
                   borderRadius: "6px",
                   cursor: "pointer",
-                  background: "#f7f7f7",
+                  background: theme.announcementItemBg,
+                  color: theme.text,
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -211,7 +219,8 @@ function UserDashboard({ setActiveTab }) {
         >
           <div
             style={{
-              background: "#fff",
+              background: theme.cardBg,
+              color: theme.text,
               padding: "20px",
               borderRadius: "12px",
               width: "400px",
