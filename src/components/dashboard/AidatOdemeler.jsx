@@ -1,11 +1,105 @@
 // UserAidat.jsx
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import supabase from "../../helper/supabaseClient";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
+
+const formatApartment = (apartment) => {
+  return `${apartment.blok}${apartment.kat}-${apartment.daire_no}`;
+};
+
+const formatCurrency = (amount) => {
+  return `${Number(amount || 0).toLocaleString("tr-TR")} \u20BA`;
+};
+
+const formatDate = (date) => {
+  if (!date) return "-";
+  return new Date(date).toLocaleDateString("tr-TR");
+};
 
 function AidatOdemeler() {
   const { t } = useLanguage();
   const { theme } = useTheme();
+  const [debts, setDebts] = useState([]);
+  const [userApartments, setUserApartments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const fetchUserDebts = useCallback(async () => {
+    setLoading(true);
+    setErrorMessage("");
+
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const currentUser = authData?.user;
+
+    if (authError || !currentUser?.email) {
+      setErrorMessage("Kullanici bilgisi alinamadi.");
+      setLoading(false);
+      return;
+    }
+
+    const { data: residentData, error: residentError } = await supabase
+      .from("residents")
+      .select("apartment_id")
+      .eq("email", currentUser.email);
+
+    if (residentError) {
+      setErrorMessage("Daire bilgisi alinamadi.");
+      setLoading(false);
+      return;
+    }
+
+    const apartmentIds = [
+      ...new Set((residentData || []).map((item) => item.apartment_id).filter(Boolean)),
+    ];
+
+    if (apartmentIds.length === 0) {
+      setUserApartments([]);
+      setDebts([]);
+      setLoading(false);
+      return;
+    }
+
+    const { data: apartmentData, error: apartmentError } = await supabase
+      .from("apartments")
+      .select("id, blok, kat, daire_no")
+      .in("id", apartmentIds);
+
+    if (apartmentError) {
+      setErrorMessage("Daire bilgisi alinamadi.");
+      setLoading(false);
+      return;
+    }
+
+    const apartmentValues = (apartmentData || []).map(formatApartment);
+    setUserApartments(apartmentValues);
+
+    if (apartmentValues.length === 0) {
+      setDebts([]);
+      setLoading(false);
+      return;
+    }
+
+    const { data: debtsData, error: debtsError } = await supabase
+      .from("debts")
+      .select("*")
+      .in("apartment", apartmentValues)
+      .order("period_month", { ascending: false })
+      .order("created_at", { ascending: false });
+
+    if (debtsError) {
+      setErrorMessage("Aidat borclari alinamadi.");
+      setLoading(false);
+      return;
+    }
+
+    setDebts(debtsData || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    Promise.resolve().then(fetchUserDebts);
+  }, [fetchUserDebts]);
 
   const styles = {
     container: {
@@ -77,11 +171,37 @@ function AidatOdemeler() {
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td style={styles.td}>A3-12</td>
-              <td style={styles.td}>1.200₺</td>
-              <td style={styles.td}>01/11/2025</td>
-            </tr>
+            {loading && (
+              <tr>
+                <td style={styles.td} colSpan="3">Yukleniyor...</td>
+              </tr>
+            )}
+
+            {!loading && errorMessage && (
+              <tr>
+                <td style={styles.td} colSpan="3">{errorMessage}</td>
+              </tr>
+            )}
+
+            {!loading && !errorMessage && userApartments.length === 0 && (
+              <tr>
+                <td style={styles.td} colSpan="3">Dairenize ait kayit bulunamadi.</td>
+              </tr>
+            )}
+
+            {!loading && !errorMessage && userApartments.length > 0 && debts.length === 0 && (
+              <tr>
+                <td style={styles.td} colSpan="3">Dairenize ait aidat borcu bulunmuyor.</td>
+              </tr>
+            )}
+
+            {!loading && !errorMessage && debts.map((debt) => (
+              <tr key={debt.id || `${debt.apartment}-${debt.period_month}`}>
+                <td style={styles.td}>{debt.apartment}</td>
+                <td style={styles.td}>{formatCurrency(debt.amount)}</td>
+                <td style={styles.td}>{formatDate(debt.last_payment_date)}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

@@ -7,17 +7,15 @@ import TaleplerAriza from "../components/dashboard/TaleplerAriza";
 import MesajlasmaChat from "../components/dashboard/MesajlasmaChat";
 import MainPanel from "../components/dashboard/MainPanel";
 import Duyurular from "../components/dashboard/Duyurular";
+import SiparisYonetimi from "../components/dashboard/SiparisYonetimi";
 import logoNoBg from "../assets/logoNoBg.png";
 import Ayarlar from "../components/dashboard/Ayarlar";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext";
-import { useEffect } from "react";
-import supabase from "../helper/supabaseClient";
 
 function DashboardPanel() {
   const [activeComponent, setActiveComponent] = useState("Ana Panel");
   const { t } = useLanguage();
-  const { changeLanguage } = useLanguage();
   const { theme } = useTheme();
 
 
@@ -29,6 +27,7 @@ function DashboardPanel() {
       case "Aidat": return <AidatOdemeler />;
       case "Talepler": return <TaleplerAriza />;
       case "Mesajlar": return <MesajlasmaChat />;
+      case "Siparişler": return <SiparisYonetimi />;
       case "Ayarlar": return <Ayarlar />;
 
       default: return null;
@@ -41,6 +40,7 @@ function DashboardPanel() {
     { label: t("menuannouncements"), onClick: () => setActiveComponent("Duyurular") },
     { label: t("menudues"), onClick: () => setActiveComponent("Aidat") },
     { label: t("demands"), onClick: () => setActiveComponent("Talepler") },
+    { label: "Sipariş Yönetimi", onClick: () => setActiveComponent("Siparişler") },
     { label: t("menumessages"), onClick: () => setActiveComponent("Mesajlar") },
     { label: t("menusettings"), onClick: () => setActiveComponent("Ayarlar") }
   ];

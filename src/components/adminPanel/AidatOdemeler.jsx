@@ -346,7 +346,7 @@ const fetchApartments = async () => {
   const apartmentValue = `${formData.block}${formData.floor}-${formData.number}`;
 
   // 🔍 1️⃣ BU DAİRE DAHA ÖNCE VAR MI?
-  await supabase.from("debts").upsert(
+  const { error: debtError } = await supabase.from("debts").upsert(
   [
     {
       apartment: apartmentValue,
@@ -363,6 +363,11 @@ const fetchApartments = async () => {
 
 
   // ✅ BAŞARILI
+  if (debtError) {
+    alert("Borc kaydedilemedi: " + debtError.message);
+    return;
+  }
+
   setShowModal(false);
   setFormData({ block: "", floor: "", number: "", amount: "" });
   fetchDebts();
