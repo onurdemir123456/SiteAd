@@ -13,10 +13,11 @@ import { useTheme } from "../../context/ThemeContext";
 
 ChartJS.register(ArcElement, Tooltip, Legend, Title);
 
-function UserDashboard({ setActiveTab }) {
+function UserDashboard() {
   const { t } = useLanguage();
   const { theme } = useTheme();
   const [activeCount, setActiveCount] = useState(0);
+  const [apartmentLabel, setApartmentLabel] = useState("-");
 
   // ---------------- ANNOUNCEMENTS STATE ----------------
   const [announcements, setAnnouncements] = useState([]);
@@ -33,21 +34,73 @@ function UserDashboard({ setActiveTab }) {
   };
 
   const fetchCounts = async () => {
-    const { data: s } = await supabase.from("sikayetler").select("*");
-    const { data: a } = await supabase.from("arizalar").select("*");
-    const { data: tReq } = await supabase.from("talepler").select("*");
+    const { data: authData } = await supabase.auth.getUser();
+    const email = authData?.user?.email;
+    if (!email) {
+      setActiveCount(0);
+      return;
+    }
 
-    const total =
-      s.filter((x) => x.durum === "Açık").length +
-      a.filter((x) => x.durum === "Açık").length +
-      tReq.filter((x) => x.durum === "Açık").length;
+    const { data: residents, error: residentsError } = await supabase
+      .from("residents")
+      .select("apartment_id")
+      .eq("email", email);
+    const apartmentIds = [...new Set((residents || []).map((resident) => resident.apartment_id).filter(Boolean))];
 
-    setActiveCount(total);
+    if (residentsError || apartmentIds.length === 0) {
+      setActiveCount(0);
+      return;
+    }
+
+    const { data: apartments, error: apartmentsError } = await supabase
+      .from("apartments")
+      .select("blok, kat, daire_no")
+      .in("id", apartmentIds);
+    const apartmentValues = (apartments || []).map((apartment) => `${apartment.blok}${apartment.kat}-${apartment.daire_no}`);
+
+    if (apartmentsError || apartmentValues.length === 0) {
+      setActiveCount(0);
+      return;
+    }
+
+    const [complaints, faults, requests] = await Promise.all([
+      supabase.from("sikayetler").select("id", { count: "exact", head: true }).eq("durum", "Açık").in("daire", apartmentValues),
+      supabase.from("arizalar").select("id", { count: "exact", head: true }).eq("durum", "Açık").in("daire", apartmentValues),
+      supabase.from("talepler").select("id", { count: "exact", head: true }).eq("durum", "Açık").in("daire", apartmentValues),
+    ]);
+
+    setActiveCount((complaints.count || 0) + (faults.count || 0) + (requests.count || 0));
+  };
+
+  const fetchUserApartments = async () => {
+    const { data: authData } = await supabase.auth.getUser();
+    const email = authData?.user?.email;
+    if (!email) return;
+
+    const { data: residents, error: residentsError } = await supabase
+      .from("residents")
+      .select("apartment_id")
+      .eq("email", email);
+    if (residentsError) return;
+
+    const ids = [...new Set((residents || []).map((resident) => resident.apartment_id).filter(Boolean))];
+    if (ids.length === 0) return;
+
+    const { data: apartments, error: apartmentsError } = await supabase
+      .from("apartments")
+      .select("blok, kat, daire_no")
+      .in("id", ids);
+    if (!apartmentsError) {
+      setApartmentLabel((apartments || []).map((apartment) => `${apartment.blok}${apartment.kat}-${apartment.daire_no}`).join(", ") || "-");
+    }
   };
 
   useEffect(() => {
-    fetchCounts();
-    fetchAnnouncements();
+    Promise.resolve().then(() => {
+      fetchCounts();
+      fetchAnnouncements();
+      fetchUserApartments();
+    });
   }, []);
 
   // ---------------- CHART DATA ----------------
@@ -129,7 +182,7 @@ function UserDashboard({ setActiveTab }) {
       <div style={styles.cardsContainer}>
         <div style={styles.card}>
           <h2>{t("dashboardyourApartment")}</h2>
-          <p>A3-12</p>
+          <p>{apartmentLabel}</p>
         </div>
 
         <div style={styles.card}>

@@ -19,6 +19,31 @@ function TaleplerAriza() {
   const [supportTitle, setSupportTitle] = useState("");
   const [supportMsg, setSupportMsg] = useState("");
 
+  const getCurrentUserApartment = async () => {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const email = authData?.user?.email;
+
+    if (authError || !email) return null;
+
+    const { data: resident, error: residentError } = await supabase
+      .from("residents")
+      .select("apartment_id")
+      .eq("email", email)
+      .limit(1)
+      .maybeSingle();
+
+    if (residentError || !resident?.apartment_id) return null;
+
+    const { data: apartment, error: apartmentError } = await supabase
+      .from("apartments")
+      .select("blok, kat, daire_no")
+      .eq("id", resident.apartment_id)
+      .single();
+
+    if (apartmentError || !apartment) return null;
+    return `${apartment.blok}${apartment.kat}-${apartment.daire_no}`;
+  };
+
   // -------------------------------
   // COMMON VALIDATION
   // -------------------------------
@@ -35,6 +60,11 @@ function TaleplerAriza() {
   // -------------------------------
   const submitComplaint = async () => {
     if (!validateFields(complaintTitle, complaintMsg)) return;
+    const daire = await getCurrentUserApartment();
+    if (!daire) {
+      alert("Dairenize ait kayit bulunamadigi icin sikayet olusturulamadi.");
+      return;
+    }
 
     const { error } = await supabase.from("sikayetler").insert([
       {
@@ -42,6 +72,7 @@ function TaleplerAriza() {
         aciklama: complaintMsg,
         tarih: new Date().toISOString(),
         durum: "Açık",
+        daire,
       },
     ]);
 
@@ -59,6 +90,11 @@ function TaleplerAriza() {
   // -------------------------------
   const submitFault = async () => {
     if (!validateFields(faultTitle, faultMsg)) return;
+    const daire = await getCurrentUserApartment();
+    if (!daire) {
+      alert("Dairenize ait kayit bulunamadigi icin ariza bildirilemedi.");
+      return;
+    }
 
     const { error } = await supabase.from("arizalar").insert([
       {
@@ -68,6 +104,7 @@ function TaleplerAriza() {
         durum: "Açık",
         iscilik: "",
         tamamlanma: "0%",
+        daire,
       },
     ]);
 
@@ -85,6 +122,11 @@ function TaleplerAriza() {
   // -------------------------------
   const submitSupport = async () => {
     if (!validateFields(supportTitle, supportMsg)) return;
+    const daire = await getCurrentUserApartment();
+    if (!daire) {
+      alert("Dairenize ait kayit bulunamadigi icin talep olusturulamadi.");
+      return;
+    }
 
     const { error } = await supabase.from("talepler").insert([
       {
@@ -92,6 +134,7 @@ function TaleplerAriza() {
         detay: supportMsg,
         tarih: new Date().toISOString(),
         durum: "Açık",
+        daire,
       },
     ]);
 
