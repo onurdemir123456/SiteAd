@@ -17,6 +17,9 @@ function MainPanel() {
     const { t, language } = useLanguage();
     const { theme } = useTheme(); 
     const [activeCount, setActiveCount] = useState(0);
+    const [apartmentCount, setApartmentCount] = useState(null);
+    const [aidatCounts, setAidatCounts] = useState({ paid: 0, unpaid: 0 });
+    const [aidatSummary, setAidatSummary] = useState(null);
     const [announcements, setAnnouncements] = useState([]);
 
     // Modal sistemleri
@@ -49,9 +52,75 @@ function MainPanel() {
         setActiveCount(total);
     };
 
+    const fetchApartmentCount = async () => {
+        const { count, error } = await supabase
+            .from("apartments")
+            .select("id", { count: "exact", head: true });
+
+        if (error) {
+            console.error("Daire sayısı alınamadı:", error);
+            return;
+        }
+
+        setApartmentCount(count ?? 0);
+    };
+
+    const fetchAidatCounts = async () => {
+        const pageSize = 1000;
+        let offset = 0;
+        let paidCount = 0;
+        let unpaidCount = 0;
+        let paidAmount = 0;
+        let unpaidAmount = 0;
+
+        while (true) {
+            const { data, error } = await supabase
+                .from("debts")
+                .select("id, amount, is_paid")
+                .order("id", { ascending: true })
+                .range(offset, offset + pageSize - 1);
+
+            if (error) {
+                console.error("Aidat özet verileri alınamadı:", error);
+                return;
+            }
+
+            for (const debt of data || []) {
+                const amount = Number(debt.amount) || 0;
+                if (debt.is_paid) {
+                    paidCount += 1;
+                    paidAmount += amount;
+                } else {
+                    unpaidCount += 1;
+                    unpaidAmount += amount;
+                }
+            }
+
+            if (!data || data.length < pageSize) break;
+            offset += pageSize;
+        }
+
+        setAidatCounts({
+            paid: paidCount,
+            unpaid: unpaidCount,
+        });
+        setAidatSummary({
+            paidAmount,
+            unpaidAmount,
+        });
+    };
+
+    const formatCurrency = (amount) =>
+        `${Number(amount || 0).toLocaleString(language === "tr" ? "tr-TR" : "en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        })} ₺`;
+
     useEffect(() => {
         fetchAnnouncements();
         fetchCounts();
+        fetchApartmentCount();
+        fetchAidatCounts();
     }, []);
 
     const formatDate = (dateString) => {
@@ -97,7 +166,7 @@ function MainPanel() {
         labels: [t("mainpaid"), t("mainunpaid")],
         datasets: [
             {
-                data: [90, 30],
+                data: [aidatCounts.paid, aidatCounts.unpaid],
                 backgroundColor: ["#2196f3", "#ff9800"],
                 hoverOffset: 10,
             },
@@ -172,14 +241,14 @@ function MainPanel() {
                 {/* Daire Sayısı */}
                 <div style={styles.card}>
                     <h2>{t("mainapartmentCount")}</h2>
-                    <p>120</p>
+                    <p>{apartmentCount ?? "..."}</p>
                 </div>
 
                 {/* Borç / Tahsilat Özeti */}
                 <div style={styles.card}>
                     <h2>{t("maindebtSummary")}</h2>
-                    <p>{t("maindebt")}: 50.000₺</p>
-                    <p>{t("maincollection")}: 40.000₺</p>
+                    <p>{t("maindebt")}: {aidatSummary ? formatCurrency(aidatSummary.unpaidAmount) : "..."}</p>
+                    <p>{t("maincollection")}: {aidatSummary ? formatCurrency(aidatSummary.paidAmount) : "..."}</p>
                 </div>
 
                 {/* Son Duyurular */}

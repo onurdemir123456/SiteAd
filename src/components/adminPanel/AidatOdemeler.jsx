@@ -32,6 +32,13 @@ function AidatOdemeler() {
   return `${year}-${month}-01`;
 };
 
+const getDebtPaymentStatus = (isPaid, periodMonth) => {
+  if (isPaid) return "Ödendi";
+  const debtMonth = String(periodMonth || "").slice(0, 7);
+  const currentMonth = getCurrentMonth().slice(0, 7);
+  return debtMonth >= currentMonth ? "Bekleniyor" : "Ödenmedi";
+};
+
 
   const getCurrentMonthEnd = () => {
   const now = new Date();
@@ -58,12 +65,10 @@ useEffect(() => {
 
   // 🔹 YENİ → Supabase SELECT
   const fetchDebts = async () => {
-  const currentMonth = getCurrentMonth();
-
   const { data, error } = await supabase
     .from("debts")
     .select("*")
-    .eq("period_month", currentMonth) // ✅ AY FİLTRESİ
+    .order("period_month", { ascending: false })
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -75,7 +80,10 @@ useEffect(() => {
     data.map(item => ({
       apartment: item.apartment,
       amount: item.amount + "₺",
-      lastDate: new Date(item.last_payment_date).toLocaleDateString("tr-TR"),
+      periodKey: String(item.period_month || "").slice(0, 7),
+      lastDate: item.last_payment_date ? new Date(item.last_payment_date).toLocaleDateString("tr-TR") : "-",
+      periodMonth: item.period_month ? new Date(`${item.period_month}T00:00:00`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" }) : "-",
+      paymentStatus: getDebtPaymentStatus(item.is_paid, item.period_month),
     }))
   );
 };
@@ -162,6 +170,10 @@ const fetchApartments = async () => {
     },
   };
 
+  const currentMonth = getCurrentMonth().slice(0, 7);
+  const currentMonthDebts = debts.filter((item) => item.periodKey === currentMonth);
+  const unpaidPastDebts = debts.filter((item) => item.paymentStatus === "Ödenmedi");
+
   return (
     <div style={styles.container}>
       <h2 style={styles.title}>{t("duesPayments")}</h2>
@@ -175,18 +187,46 @@ const fetchApartments = async () => {
               <th style={styles.th}>{t("apartment")}</th>
               <th style={styles.th}>{t("debtAmount")}</th>
               <th style={styles.th}>{t("lastPaymentDate")}</th>
+              <th style={styles.th}>Ödeme Durumu</th>
             </tr>
           </thead>
           <tbody>
-  {debts.map((item, index) => (
+  {currentMonthDebts.map((item, index) => (
     <tr key={index}>
       <td style={styles.td}>{item.apartment}</td>
       <td style={styles.td}>{item.amount}</td>
       <td style={styles.td}>{item.lastDate}</td>
+      <td style={styles.td}>{item.paymentStatus}</td>
     </tr>
   ))}
 </tbody>
 
+        </table>
+      </div>
+
+      <div style={styles.section}>
+        <h3 style={styles.sectionTitle}>Ödenmeyen Borçlar</h3>
+        <table style={styles.table}>
+          <thead>
+            <tr>
+              <th style={styles.th}>{t("apartment")}</th>
+              <th style={styles.th}>Dönem</th>
+              <th style={styles.th}>{t("debtAmount")}</th>
+              <th style={styles.th}>{t("lastPaymentDate")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {unpaidPastDebts.length === 0 ? (
+              <tr><td style={styles.td} colSpan="4">Ödenmeyen geçmiş dönem borcu bulunmuyor.</td></tr>
+            ) : unpaidPastDebts.map((item, index) => (
+              <tr key={`${item.apartment}-${item.periodMonth}-${index}`}>
+                <td style={styles.td}>{item.apartment}</td>
+                <td style={styles.td}>{item.periodMonth}</td>
+                <td style={styles.td}>{item.amount}</td>
+                <td style={styles.td}>{item.lastDate}</td>
+              </tr>
+            ))}
+          </tbody>
         </table>
       </div>
 
